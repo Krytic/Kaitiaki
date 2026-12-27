@@ -36,6 +36,25 @@ def get_last_line(self, file):
 
 
 class plot:
+    """Read the evolution history from a STARS ``plot`` or ``plot2`` file.
+
+    Each row describes one saved model. Use ``get`` for a quantity across
+    models, ``state`` for a model by position, or ``last`` for the final
+    model with its column labels.
+
+    Args:
+        file (str): Path to the output file. Defaults to ``plot``.
+        allow_pad_age (bool): When adding two histories, offset the second
+            history's ages and model numbers by the final values of the
+            first. This modifies the second history in place.
+        row (str): Read ``'all'`` rows (default) or only the ``'last'`` row.
+        dummy_object (bool): Create an empty history without reading a file.
+        engine (str): Reader setting. The parser currently uses pandas.
+
+    Raises:
+        OSError: If the requested file does not exist.
+    """
+
     def __init__(self,
                  file: str = 'plot',
                  allow_pad_age: bool = True,
@@ -63,9 +82,16 @@ class plot:
         return len(self._data['age'])
 
     def last(self):
+        """Return the final model as a pandas DataFrame with column labels."""
         return self._data.iloc[-1:]
 
     def state(self, N):
+        """Return row N as a NumPy array in file column order.
+
+        Positions start at zero and can be negative. For example, ``-1``
+        selects the final row. The position can differ from the model
+        number stored in the ``timestep`` column.
+        """
         return self._data.iloc[N].to_numpy()
 
     def __getitem__(self, item):
@@ -110,9 +136,14 @@ class plot:
             raise TypeError("One of these items isn't a plot object.")
 
     def access(self):
+        """Return the underlying pandas DataFrame. Use ``.copy()`` to edit a copy."""
         return self._data
 
     def get(self, key):
+        """Return a column such as ``'age'`` or ``'log(L)'`` as a NumPy array.
+
+        See ``access().columns`` for the available column names.
+        """
         if key != 'inverse_age':
             values = self._data[key]
             return values.to_numpy()
@@ -353,15 +384,17 @@ class plot:
     def parse_plotfile(self, fname: str = 'plot',
                        row: str = 'all',
                        is_dummy: bool = False):
-        """Parses a plotfile.
+        """Parse a STARS plot file without replacing the current history.
 
         Args:
-            fname (str): The plot file to load
-            row (str): The row to load (obsolute -- always pass "all")
-            is_dummy (bool): Whether the dataframe should be empty or not
+            fname (str): Path to the plot file.
+            row (str): Use ``'all'`` to parse the fixed-width columns or
+                ``'last'`` to read only the final line.
+            is_dummy (bool): Create an empty DataFrame without opening a file.
 
         Returns:
-            [type]: [description]
+            tuple: A pandas DataFrame and the status ``'loaded'`` or
+            ``'dummy'``. A missing file returns ``(None, 'skipped')``.
         """
 
         c = kaitiaki.constants.PLOT_FILE_COLUMNS
