@@ -11,6 +11,7 @@ Welcome to Kaitiaki's documentation!
    :caption: Getting Started
 
    usage/getting_started/installation
+   usage/getting_started/editing_data
    usage/evolution/first_run
 
 .. note::
